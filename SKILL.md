@@ -1,87 +1,75 @@
 ---
 name: a-share-dragon-head
-description: A股沪深主板唯一真龙头战法全栈实战系统。融合GitHub开源游资Skill架构、淘股吧与全网短线典籍心法(炒股养家、赵老哥、陈小群、退学炒股、北京炒家)，聚焦市场唯一龙头识别、消息面催化定级(S/A/B/C)、东方财富/同花顺/淘股吧三平台股评交叉验证、K线筹码峰与指数共振、龙回头二波与卡位博弈、五维15项定量评分、六大买点与六大逃顶卖点、集合竞价与封单定量模型、量化反收割、动态回撤控仓、卡异动测算与龙虎榜真假妖识别。当用户要求找市场唯一龙头、早晚盘复盘、09:25竞价点评、龙回头二波、龙虎榜解读、卡异动计算或回撤仓位指导时触发。
-allowed-tools: google execute_bash
+description: A股沪深主板唯一真龙头战法全栈实战系统(v3.5)。废除滞后的散户人气热榜, 内置三层自动化选手言论抓取引擎(自动检索并提取YouTube全能的野人哥/大胡子直播间连麦派/AnthonyGao私募龙虎榜/金蛋联动复盘最新视频语音字幕 + 全网精准切片深读 + 云端浏览器直连兜底), 结合涨停梯队、龙虎榜、公告排雷、八合一定量脚本(含T+X滑窗卡异动倒计时与动态仓位)、缩量分歧日不出手硬过滤及两大高胜率套利模式。当用户要求找市场唯一龙头、早晚盘复盘、09:25竞价点评、判断今日是否该出手、卡异动测算或回撤仓位指导时触发。
+allowed-tools: google execute_bash youtube_mcp
 ---
-# A-Share Sole Dragon-Head Trading System
+# A-Share Sole Dragon-Head Trading System (v3.5)
 
-本技能是一套面向 A 股沪深主板选手的"只做市场唯一真龙头"全栈实战与风控系统。核心原则: 先用五维情绪温度计与指数共振矩阵定周期仓位, 再从消息面定级、**东方财富/同花顺/淘股吧**三平台股评与 K 线筹码峰结构中锁定全场唯一真龙(含最高位断板活口与二波龙回头), 反制高频量化收割, 剔除中位跟风板, 用七合一定量脚本在标准买点出手、按机械预案逃顶控回撤。
+本技能是一套面向 A 股沪深主板选手的"只做市场唯一真龙头"全栈实战与风控系统。核心原则: **彻底弃用滞后的散户人气热榜**, 自动通过 **YouTube 实战派频道语音字幕提取 + 全网精准切片深读 + 涨停梯队/龙虎榜/公告硬数据** 三层流水线锁定实战派共识与真实总龙, 先用缩量分歧日不出手硬过滤判定可操作性, 再用八合一定量脚本执行高胜率套利模式并严控回撤。
 
 ## When to Use
 
-- 结合消息面、东方财富/同花顺/淘股吧股评讨论与 K 线筹码峰形态, 筛选当前市场唯一真龙头
-- 评估新题材/新消息的催化级别(S/A/B/C 级)、指数情绪共振与情绪温度分(0-100)
-- 执行龙头战法六大买点、龙回头二波五条硬筛、五维 15 项综合打分与六大硬核逃顶卖点
-- 生成早盘 07:00 或晚间 20:00 主板龙头自选池(表A实盘池 + 表B风向标)
-- 在 09:25 集合竞价后按定量竞价/封单模型点评表A/表B成色、-5% 熔断淘汰与开盘 3 分钟指令
-- 解读龙虎榜席位、测算 10 日/30 日严重异常波动(卡异动)及动态回撤阶梯控仓
+- 自动抓取野人哥、大胡子连麦派、私募龙虎榜复盘等实战派选手最新口播观点并做交叉验证
+- 判断当日是否适合出手(识别缩量分歧日、量化电风扇轮动与空仓防守窗口)
+- 生成早盘 07:00 或晚间 20:00 主板龙头自选池(表A实盘池 + 表B风向标, 严格按非控异动绝对龙头优先排序)
+- 在 09:25 集合竞价后按定量竞价/封单模型点评表A/表B成色、-5% 熔断淘汰与开盘指令
+- 测算 T+X 滑窗 10 日/30 日严重异常波动(卡异动)倒计时、动态回撤仓位与首阴5日线/2-3板换手套利买点
 
 ## Hard Rules (Non-Negotiable)
 
-1. **只看唯一真龙与最高位断板活口、铁血剔除中位跟风**: 表A只放三类核心: (a) 全场人气总龙; (b) 当前最高连板身位换手龙; (c) **当日抗住换手、未核死跌停的最高位首次断板标**(供次日观察弱转强反包, 若无承接或被监管/基本面彻底证伪则放入表B)。**坚决剔除中位 2 板低辨识度跟风补涨(如宁波东力类)、量化平铺一日游首板、无换手缩量庄股及笨重无短线辨识度的伪中军**。
-2. **标的绝对红线**: 仅限沪深主板非 ST 个股(`60`/`00` 开头), 严格剔除创业板(`30`)、科创板(`68`)、北交所(`8`/`4`/`92`)及所有 ST 股; **不设 25 元股价上限**。
-3. **消息面 + 三平台股评 + K线筹码峰共振**: 选出唯一龙头必须同时通过三道关: 消息面有实锤硬催化、**东方财富 + 同花顺 + 淘股吧**三大平台股评有高辨识度共识(且非低辨识度冷门跟风)、K 线筹码峰符合低位单峰突破或底峰锁仓换手。
-4. **严格分表(表A与表B隔离)**:
-   - **表A: 实盘可买核心池(动态 0-3 只, 强周期最多 5 只)**: 仅放经过换手检验或刚分歧有承接的真龙头及最高位断板活口。
-   - **表B: 纯情绪风向标(1-2 只, 只看不买)**: 仅放缩量一字买不到的空间板、已触发严重异动或复牌核按钮风险标, 严禁当成抄底标的。
-5. **三大排雷与量化反收割一票否决**: 剔除 10 日大涨后连续 2 日换手超 24% 且拉萨席位/散户激增的双头派发老妖; 剔除纯量化平铺一日游、全天反复炸板 4 次以上或机构单边砸盘股; 剔除存在 ST 预警、立案调查、监管工作函或重大证伪公告的标的。
-6. **-5% 竞价熔断、动态回撤冷却与铁血卖点**: 09:25 竞价低开超 `-5%` 直接熔断淘汰拉黑当日; 严禁低开后盘中脉冲 `+7%` 不封板时追高; 严禁跌停板翘板; 单笔大面止损当日强制冷却不开新仓, 连亏 2-3 笔仓位减半, 单月回撤触及 10% 强制空仓复盘。
+1. **废除散户热榜, 自动化直抓实战派龙头选手言论(v3.5)**: **严禁用东财/同花顺散户人气热榜选股**。每次早晚盘复盘或选股, 必须按 `references/web-clue-mining.md` 自动并行执行: (a) 调用 `youtube_mcp:search` + `youtube_mcp:get_video_transcript` 直抓 **全能的野人哥**、**大胡子直播间(野人哥/摇头哥/阿笑哥/863哥)**、**AnthonyGao(私募龙虎榜复盘)**、**金蛋A股联动复盘** 的最新口播字幕; (b) `google:search` + `google:browse` 深读精准切片、财联社涨停梯队、龙虎榜与晚间公告; (c) 必要时用云端浏览器直连原站。所有选手点名标的必须经龙虎榜/公告/异动硬过滤后才准入表A。
+2. **只看唯一真龙与最高位断板活口、铁血剔除中位跟风**: 表A只放三类核心: (a) 实战派公认主线总龙; (b) 当前最高连板身位换手龙; (c) 当日抗住换手未核死跌停的最高位首次断板活口。坚决剔除中位跟风补涨、量化平铺一日游首板、无换手缩量庄股及笨重伪中军。
+3. **标的绝对红线**: 仅限沪深主板非 ST 个股(`60`/`00` 开头), 严格剔除创业板(`30`)、科创板(`68`)、北交所(`8`/`4`/`92`)及所有 ST 股; **不设 25 元股价上限**。
+4. **主线分歧日豁免 + 反向高潮预警**: 当主线处于分歧日但总龙强承接独活时, 适用`--divergence-day`豁免; 若全网大V口径一边倒狂吹一致高潮, 反向触发次日高开低走兑现警报。
+5. **严格分表与表A强制排序铁律**:
+   - **表A(0-3只, 强周期最多5只)**: **不需要控异动的绝对龙头(10日偏离空间充足)必须排在表A第一位, 需控异动或逼近异动线的标的必须排在表A末位**。
+   - **表B(1-2只, 纯情绪风向标, 只看不买)**: 仅放缩量一字买不到的空间板、已触发/逼近严重异动红线或高位退潮核按钮标的, 严禁买入或翘板。
+6. **缩量分歧日不出手硬过滤 + 两大高胜率套利 + 熔断冷却**:
+   - 高潮次日若两市成交额萎缩超 `1500亿`/`>10%`, 且主线前排炸板/断板净流出超 `5亿`、量化推动冷门轮动支线时, 当日严禁追高或跟风新轮动。
+   - `09:25` 低开超 `-5%` 直接熔断淘汰; 严禁低开脉冲 `+7%` 不封板追高; 严禁跌停翘板; 单笔大面当日冷却不开新仓, 连亏 2 笔仓位减半, 单月回撤触及 `10%` 强制空仓。
+   - 近期优先执行两大套利模式: **(1) 高辨识度总龙「首阴/急跌回踩 5 日线」反核低吸**; **(2) 机构+北向+一线游资三方共振主线「2-3 板换手卡位」**(早进早出, 5-6 板缩量分歧兑现)。
 
 ## Core Workflow
 
-### Step 1: 情绪周期定量打分、指数共振与消息面定级
-先检索最新政策、产业事件与当日涨跌停、炸板率、连板晋级率、最高连板高度, 调用 `scripts/dragon_calc.py sentiment` 计算 0-100 情绪温度分, 结合 `references/chip-and-index-resonance.md` 判定指数与情绪共振状态并锁定仓位上限。
+### Step 1: 自动化直抓实战派选手字幕 + 情绪周期定量打分
+先按 `references/web-clue-mining.md` 并行检索并提取 YouTube 实战派频道最新字幕与当日盘面硬数据, 调用 `scripts/dragon_calc.py sentiment` 与 `position_plan` 锁定当日可出手程度与仓位上限(排查是否触发缩量分歧日硬过滤)。
 
-### Step 2: 唯一龙头三元锁定、自动分池与五维综合评分
-按照 `references/sole-leader-and-buy-points.md` 执行三元验证, 对候选股运行 `scripts/dragon_calc.py leader_score` 归类表A/表B/淘汰, 并对表A核心用 `scripts/dragon_calc.py five_dim_score` 做 100 分制排序:
-1. **辨识度与唯一性**: 只看全场总龙、最高连板身位龙、最高位首次断板活口及符合 `references/second-wave-and-five-dim.md` 五条硬筛的龙回头二波核心。
-2. **三平台股评交叉验证(必做)**: 同时检索**东方财富(股吧/财富号)、同花顺(论股/圈子/热榜)、淘股吧(主贴/短线大V复盘)**, 剔除低辨识度跟风, 对三平台一边倒狂吹一致高潮拉响兑现警报。
-3. **K线筹码峰、量化过滤与龙虎榜核验**: 核验单峰突破/底峰锁仓(规避上峰不移或高位单峰派发), 结合 `references/longhubang-and-yidong.md` 核验龙虎榜首次断板是否出现机构/顶级游资共振。
+### Step 2: 唯一龙头三方互证、自动分池与卡异动排序
+对照 `references/sole-leader-and-buy-points.md` 与 `references/longhubang-and-yidong.md`, 调用 `scripts/dragon_calc.py leader_score`、`five_dim_score` 与 `yidong` (含 `--closes10` T+X 滑窗倒计时), 将不需要控异动的绝对龙头置顶表A, 逼近异动线的置后。
 
-### Step 3: 确定性定量测算(调用七合一脚本)
-凡涉及情绪打分、唯一真龙分级、五维综合打分、卡异动触发价、-5% 熔断线、5/10 日均线、09:25 竞价爆量评级与涨停封单比测算, 必须调用 `scripts/dragon_calc.py`:
-
+### Step 3: 确定性定量测算(八合一脚本)
 ```bash
-# 1. 情绪周期五维打分(0-100)与仓位上限映射
-python3 scripts/dragon_calc.py sentiment --lu 64 --ld 4 --bomb 53.96 --promo 30 --max-board 4
-
-# 2. 唯一真龙客观分级(表A核心/表A断板观察/表B风向标/淘汰)
-python3 scripts/dragon_calc.py leader_score --symbol 九阳股份 --turnover 4.32 --buzz-level top --is-top-leader --inst-net-buy
-
-# 3. 五维15项综合评分(0-100分与仓位评级)
-python3 scripts/dragon_calc.py five_dim_score --symbol 九阳股份 --sentiment 24 --status 25 --tech 18 --chip 14 --fundamental 8
-
-# 4. 测算10日/30日严重异常波动触发价与抢跑预警
-python3 scripts/dragon_calc.py yidong --market sz --base10 5.82 --close 10.06 --idx10 -8.0
-
-# 5. 测算次日关键价位、-5%熔断线、5日线及分仓降本
-python3 scripts/dragon_calc.py levels --close 10.06 --cost 9.64 --closes5 8.75,8.11,8.92,9.30,10.06
-
-# 6. 09:25 集合竞价爆量与弱转强定量评估
-python3 scripts/dragon_calc.py auction --prev-close 17.33 --open-price 17.75 --prev-amt 20.37 --auction-amt 1.15
-
-# 7. 涨停封单成交比定量评估
-python3 scripts/dragon_calc.py seal --seal-amt 3.17 --turnover-amt 11.43
+python3 scripts/dragon_calc.py sentiment --lu 88 --ld 5 --bomb 23.0 --promo 16.67 --max-board 6
+python3 scripts/dragon_calc.py leader_score --symbol 深圳华强 --turnover 18.5 --buzz-level top --is-top-leader --inst-net-buy --divergence-day
+python3 scripts/dragon_calc.py five_dim_score --symbol 深圳华强 --sentiment 22 --status 24 --tech 17 --chip 13 --fundamental 9
+python3 scripts/dragon_calc.py position_plan --month-dd 2.0 --consec-losses 0 --sentiment-score 72
+python3 scripts/dragon_calc.py yidong --market sz --base10 15.00 --close 23.72 --idx10 -1.5 --closes10 16.5,18.15,19.97,21.97,23.72
+python3 scripts/dragon_calc.py levels --close 20.13 --cost 20.58 --closes5 21.10,21.40,20.70,22.37,20.13
+python3 scripts/dragon_calc.py auction --prev-close 20.13 --open-price 19.60 --prev-amt 38.97 --auction-amt 1.50
+python3 scripts/dragon_calc.py seal --seal-amt 3.5 --turnover-amt 15.0
 ```
 
-### Step 4: 按交易时段与买卖预案输出实盘指令
-对照 `references/execution-playbook.md` 与 `references/sell-and-drawdown.md` 输出对应时段的极简可执行指令(表A/表B、09:25 竞价分类、六大标准买点、六大逃顶卖点、全仓/分仓防卖飞止损、末尾附同花顺纯代码框)。
+### Step 4: 按时段 SOP 与套利模式输出指令
+对照 `references/execution-playbook.md`、`references/l2-orderbook-and-intraday-micro.md` 与 `references/sell-and-drawdown.md` 输出对应时段可执行指令与同花顺纯代码框。
 
 ## Reference Files
 
-- `references/second-wave-and-five-dim.md`: **核心新增** -- 退学派龙回头二波五条硬筛、卡位/补位/穿越/破局权力博弈、打板/扫板/排板对比及五维 15 项 100 分制评分体系。
-- `references/chip-and-index-resonance.md`: 筹码峰洗盘/派发识别、指数与情绪四维共振矩阵及超级大妖三种演化路径。
-- `references/quant-counter-and-sentiment.md`: 量化时代四大收割套路反制铁律与情绪周期 0-100 五维定量打分体系。
-- `references/sole-leader-and-buy-points.md`: 唯一真龙四维锁定法、中位跟风剔除与最高位断板纳入标准、消息面 S/A/B/C 定级、东财/同花顺/淘股吧三平台舆情过滤与六大买点。
-- `references/sell-and-drawdown.md`: 龙头六大硬核逃顶卖点、买入假设审计法、动态回撤阶梯控仓、空间龙与穿越龙辨析及每日五件复盘清单。
-- `references/advanced-tape-and-cycle.md`: `09:15-09:25` 集合竞价假单陷阱与爆量标准、封单成交比定量模型、分时尖底V型真承接、同身位分离确认与高低切换。
-- `references/youzi-classics.md`: 23 位游资典籍精华、情绪周期四阶段、陈小群/退学炒股/北京炒家核心心法与散户反面清单。
-- `references/longhubang-and-yidong.md`: 龙虎榜首次断板辨妖模型、历代游资席位图谱、沪深主板 10日/30日/4次严重异常波动规则与卡异动战术。
-- `references/execution-playbook.md`: 全时段 SOP(`07:00`/`09:25`/`09:30`/`09:45`/`14:30`/`20:00`)与全仓/分仓防卖飞矩阵。
+- `references/web-clue-mining.md`: **v3.5 升级** -- 废除散户热榜, 三层自动化抓取野人哥等实战派选手最新口播字幕与全网切片。
+- `references/execution-playbook.md`: 全时段 SOP(`07:00`/`09:25`/`09:30`/`09:45`/`14:30`/`20:00`)、缩量分歧日不出手硬过滤、两大高胜率套利模式及防卖飞矩阵。
+- `references/longhubang-and-yidong.md`: 龙虎榜首次断板辨妖、沪深主板(`000002`/`399107`)严重异常波动精确规则、T+X 滑窗倒计时与表A强制排序铁律。
+- `references/sole-leader-and-buy-points.md`: 唯一真龙四维锁定、实战派选手共识优先定龙头、主线分歧日豁免与六大买点。
+- `references/l2-orderbook-and-intraday-micro.md`: 集合竞价假单陷阱、L2 盘口扫板/托压单与分时尖底 V 型承接。
+- `references/second-wave-and-five-dim.md`: 退学派龙回头二波五条硬筛与五维 15 项 100 分制评分体系。
+- `references/chip-and-index-resonance.md`: 筹码峰洗盘/派发识别与指数情绪四维共振矩阵。
+- `references/quant-counter-and-sentiment.md`: 量化时代收割反制铁律与情绪周期 0-100 五维打分。
+- `references/sell-and-drawdown.md`: 龙头六大逃顶卖点与动态回撤阶梯控仓。
+- `references/advanced-tape-and-cycle.md`: 封单成交比、同身位分离确认与高低切换。
+- `references/youzi-classics.md`: 游资典籍心法与散户反面清单。
 
 ## Gotchas
 
-- **宁可表A只有1只, 绝不用低辨识度中位跟风凑数**: 宁缺毋滥是龙头战法保命底线。
-- **09:15-09:20 的虚拟涨停不算数**: 必须等 09:20 不可撤单窗口稳定且竞价成交额放量达标才能定性弱转强。
-- **最高位断板活口次日只看弱转强, 不盲目抄底**: 低开弱势直接淘汰。
-- **严禁输出投资承诺**: 所有结论均基于公开行情、规则与交易纪律推演, 严禁使用"必涨"、"稳赚"、"绝对"等措辞。
+- **严禁把旧视频当成今日复盘**: 必须核对视频发布与标题日期。
+- **热榜没有用, 绝不用散户人气热榜选股**。
+- **缩量分歧日宁可空仓, 绝不追高量化电风扇轮动跟风**。
+- **表A必须按非控异动绝对龙头优先排序, 逼近异动红线标的置后**。
+- **09:15-09:20 虚拟涨停不算数, 严禁输出投资承诺("必涨"、"稳赚"等)**。
