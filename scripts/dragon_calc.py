@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic 8-in-1 calculator for A-share mainboard dragon-head trading (v3.5)."""
+"""Deterministic 8-in-1 calculator for A-share mainboard dragon-head trading (v3.8)."""
 import argparse
 import json
 import sys
@@ -27,20 +27,7 @@ def calc_sentiment(args: argparse.Namespace) -> dict:
         stage, pos_cap, advice = "主升 / 良性换手期", "50% - 70%", "最佳赚钱窗口, 聚焦表A唯一真龙与三方共振2-3板换手卡位"
     else:
         stage, pos_cap, advice = "弱势分歧 / 筑底试错期", "20% - 30%", "轻仓只做唯一真龙首阴5日线反核低吸或冰点后首只弱转强"
-
-    return {
-        "temperature_score": total,
-        "stage": stage,
-        "position_cap": pos_cap,
-        "advice": advice,
-        "breakdown": {
-            "limit_up_score": s_lu,
-            "limit_down_score": s_ld,
-            "bomb_rate_score": s_bomb,
-            "promotion_score": s_promo,
-            "max_board_score": s_board,
-        },
-    }
+    return {"temperature_score": total, "stage": stage, "position_cap": pos_cap, "advice": advice, "breakdown": {"limit_up_score": s_lu, "limit_down_score": s_ld, "bomb_rate_score": s_bomb, "promotion_score": s_promo, "max_board_score": s_board}}
 
 
 def calc_leader_score(args: argparse.Namespace) -> dict:
@@ -51,216 +38,109 @@ def calc_leader_score(args: argparse.Namespace) -> dict:
         veto_reasons.append("龙虎榜拉萨散户席位霸榜派发")
     if veto_reasons:
         return {"symbol": args.symbol, "bucket": "直接淘汰(一票否决)", "score": 0, "reasons": veto_reasons}
-
     if args.one_word or args.severe_yidong:
-        reasons = []
-        if args.one_word:
-            reasons.append("连续缩量一字无换手(假集中度风险)")
-        if args.severe_yidong:
-            reasons.append("已触发或逼近严重异常波动红线")
+        reasons = (["连续缩量一字无换手"] if args.one_word else []) + (["已触发或逼近严重异常波动红线"] if args.severe_yidong else [])
         return {"symbol": args.symbol, "bucket": "表B: 纯情绪风向标(只看不买)", "score": 40, "reasons": reasons}
-
     if args.mid_tier_follow and not args.is_top_leader and not args.top_board_break:
         return {"symbol": args.symbol, "bucket": "直接淘汰(中位跟风板)", "score": 20, "reasons": ["属于梯队中位跟风补涨"]}
-
-    score = 0
-    notes = []
-    if args.is_top_leader:
-        score += 35
-        notes.append("全场主线总龙或最高连板身位(+35)")
-    elif args.top_board_break:
-        score += 25
-        notes.append("最高位首次断板活口(+25)")
-    else:
-        score += 10
-        notes.append("普通前排标的(+10)")
-
-    if 15.0 <= args.turnover <= 45.0:
-        score += 20
-        notes.append(f"健康充分换手 {args.turnover:.2f}%(+20)")
-    elif 3.0 <= args.turnover < 15.0:
-        score += 15
-        notes.append(f"缩量锁筹换手 {args.turnover:.2f}%(+15)")
-    else:
-        score += 5
-        notes.append(f"换手率 {args.turnover:.2f}% 偏极端(+5)")
-
-    buzz_map = {
-        "top": (20, "实战派龙头选手/复盘大V高度共识核心(+20)"),
-        "medium": (10, "短线圈层中等认可度(+10)"),
-        "low": (0, "实战派复盘几乎未提及(+0)"),
-    }
-    b_pts, b_note = buzz_map[args.buzz_level]
-    score += b_pts
-    notes.append(b_note)
-
-    if args.inst_net_buy:
-        score += 25
-        notes.append("龙虎榜获机构/北向/顶级游资共振净买入(+25)")
-    else:
-        score += 8
-        notes.append("纯游资或无显著大资金共振(+8)")
-
+    score = (35 if args.is_top_leader else (25 if args.top_board_break else 10))
+    score += (20 if 15.0 <= args.turnover <= 45.0 else (15 if 3.0 <= args.turnover < 15.0 else 5))
+    score += {"top": 20, "medium": 10, "low": 0}[args.buzz_level]
+    score += (25 if args.inst_net_buy else 8)
     if args.sector_assist:
         score += 10
-        notes.append("板块梯队联动助攻强(+10)")
     elif args.divergence_day and args.is_top_leader:
         score += 8
-        notes.append("主线分歧日豁免: 总龙逆势独活强承接(+8)")
     elif args.lone_wolf:
         score -= 10
-        notes.append("非分歧日孤狼无助攻减分(-10)")
-
-    if args.top_board_break and not args.is_top_leader:
-        bucket = "表A末位: 最高位断板观察(次日仅看竞价弱转强或5日线反核)"
-    elif score >= 75:
-        bucket = "表A核心: 实盘唯一真龙(★★★★★/★★★★☆)"
-    elif score >= 60:
-        bucket = "表A备选: 强分歧承接核心(★★★☆☆)"
-    else:
-        bucket = "直接淘汰(综合辨识度与合力不足)"
-
-    return {"symbol": args.symbol, "bucket": bucket, "score": score, "notes": notes}
+    bucket = "表A末位: 最高位断板观察" if (args.top_board_break and not args.is_top_leader) else ("表A核心: 实盘唯一真龙" if score >= 75 else ("表A备选: 强分歧承接核心" if score >= 60 else "直接淘汰"))
+    return {"symbol": args.symbol, "bucket": bucket, "score": score}
 
 
 def calc_five_dim_score(args: argparse.Namespace) -> dict:
-    s_sent = max(0, min(30, args.sentiment))
-    s_stat = max(0, min(25, args.status))
-    s_tech = max(0, min(20, args.tech))
-    s_chip = max(0, min(15, args.chip))
-    s_fund = max(0, min(10, args.fundamental))
-    total = s_sent + s_stat + s_tech + s_chip + s_fund
-    if total >= 80:
-        rating, pos_advice = "强关注(A级核心)", "强周期最高可至 60%-80% 仓位, 严守标准买点与 3%-5% 硬止损"
-    elif total >= 60:
-        rating, pos_advice = "一般关注(B级观察)", "仓位上限不超过 30%-50%, 必须结合盘中量价与分时承接确认"
-    else:
-        rating, pos_advice = "不建议操作(放弃)", "风险大于机会, 直接放弃"
-    return {
-        "symbol": args.symbol,
-        "total_score": total,
-        "rating": rating,
-        "position_advice": pos_advice,
-        "dimensions": {
-            "market_sentiment_30": s_sent,
-            "dragon_status_25": s_stat,
-            "technical_pattern_20": s_tech,
-            "chip_and_capital_15": s_chip,
-            "catalyst_and_cap_10": s_fund,
-        },
-    }
+    total = max(0, min(30, args.sentiment)) + max(0, min(25, args.status)) + max(0, min(20, args.tech)) + max(0, min(15, args.chip)) + max(0, min(10, args.fundamental))
+    rating = "强关注(A级核心)" if total >= 80 else ("一般关注(B级观察)" if total >= 60 else "不建议操作(放弃)")
+    return {"symbol": args.symbol, "total_score": total, "rating": rating}
 
 
 def calc_position_plan(args: argparse.Namespace) -> dict:
     dd, losses, sent = args.month_dd, args.consec_losses, args.sentiment_score
     if dd >= 10.0:
-        return {"account_status": "强制空仓复盘红线", "max_total_position_pct": 0, "max_single_stock_pct": 0, "rule": "单月回撤触及 >=10%, 强制空仓休息 2-3 个交易日"}
+        return {"account_status": "强制空仓复盘红线", "max_total_position_pct": 0, "max_single_stock_pct": 0}
     if args.today_big_loss:
-        return {"account_status": "单笔大面当日冷却", "max_total_position_pct": 0, "max_single_stock_pct": 0, "rule": "当日已发生单笔大面止损, 强制冷却不开任何新仓"}
+        return {"account_status": "单笔大面当日冷却", "max_total_position_pct": 0, "max_single_stock_pct": 0}
     if losses >= 2 or dd >= 5.0:
-        base_cap = 50 if sent >= 55 else 30
-        max_total = round(base_cap * 0.5)
-        return {"account_status": "连续亏损/回撤降仓期", "max_total_position_pct": max_total, "max_single_stock_pct": min(20, max_total), "rule": "连续亏损 >=2 笔或月回撤 >=5%, 仓位强制减半"}
-    max_total, max_single = (70, 35) if sent >= 75 else ((50, 25) if sent >= 45 else (25, 15))
-    return {"account_status": "正常作战期", "max_total_position_pct": max_total, "max_single_stock_pct": max_single, "rule": "按情绪周期上限分批执行, 单票严禁满仓梭哈"}
+        mt = round((50 if sent >= 55 else 30) * 0.5)
+        return {"account_status": "连续亏损/回撤降仓期", "max_total_position_pct": mt, "max_single_stock_pct": min(20, mt)}
+    mt, ms = (70, 35) if sent >= 75 else ((50, 25) if sent >= 45 else (25, 15))
+    return {"account_status": "正常作战期", "max_total_position_pct": mt, "max_single_stock_pct": ms}
 
 
 def calc_yidong(args: argparse.Namespace) -> dict:
     market_name = "深市主板(基准: 深证A指 399107)" if args.market == "sz" else "沪市主板(基准: 上证A股指数 000002)"
-    limit_up = round_price(args.close * 1.10)
-    out = {"market": market_name, "current_close": args.close, "next_limit_up": limit_up}
+    lu = round_price(args.close * 1.10)
+    out = {"market": market_name, "current_close": args.close, "next_limit_up": lu}
     if args.base10 is not None:
-        trigger_10d = round_price(args.base10 * (2.00 + args.idx10 / 100.0))
-        cur_dev_10d = round(((args.close / args.base10 - 1.0) * 100.0) - args.idx10, 2)
-        lu_dev_10d = round(((limit_up / args.base10 - 1.0) * 100.0) - args.idx10, 2)
-        out["window_10d_100pct"] = {
-            "base_close": args.base10,
-            "index_change_pct": args.idx10,
-            "current_deviation_pct": cur_dev_10d,
-            "remaining_room_pct": round(100.0 - cur_dev_10d, 2),
-            "if_limit_up_deviation_pct": lu_dev_10d,
-            "trigger_price": trigger_10d,
-            "frontrun_warning_price": round_price(trigger_10d * 0.98),
-            "limit_up_triggers_severe": lu_dev_10d >= 100.0,
-            "need_yidong_control": lu_dev_10d >= 97.0,
-        }
+        trig = round_price(args.base10 * (2.00 + args.idx10 / 100.0))
+        cur_dev = round(((args.close / args.base10 - 1.0) * 100.0) - args.idx10, 2)
+        lu_dev = round(((lu / args.base10 - 1.0) * 100.0) - args.idx10, 2)
+        out["window_10d_100pct"] = {"current_deviation_pct": cur_dev, "if_limit_up_deviation_pct": lu_dev, "trigger_price": trig, "frontrun_warning_price": round_price(trig * 0.98), "limit_up_triggers_severe": lu_dev >= 100.0}
     if args.closes10:
         c_list = [float(x.strip()) for x in args.closes10.split(",") if x.strip()]
         if len(c_list) >= 3:
-            out["tx_sliding_countdown"] = [
-                {
-                    "day": f"T+{offset}",
-                    "rolled_base_close": c_list[offset - 1],
-                    "est_10d_trigger_price": round_price(c_list[offset - 1] * (2.00 + args.idx10 / 100.0)),
-                    "headroom_vs_cur_close_pct": round((round_price(c_list[offset - 1] * (2.00 + args.idx10 / 100.0)) / args.close - 1.0) * 100.0, 2),
-                }
-                for offset in range(1, min(4, len(c_list)))
-            ]
+            out["tx_sliding_countdown"] = [{"day": f"T+{i}", "rolled_base_close": c_list[i-1], "est_10d_trigger_price": round_price(c_list[i-1] * (2.00 + args.idx10 / 100.0))} for i in range(1, min(4, len(c_list)))]
     if args.base30 is not None:
-        trigger_30d = round_price(args.base30 * (3.00 + args.idx30 / 100.0))
-        cur_dev_30d = round(((args.close / args.base30 - 1.0) * 100.0) - args.idx30, 2)
-        lu_dev_30d = round(((limit_up / args.base30 - 1.0) * 100.0) - args.idx30, 2)
-        out["window_30d_200pct"] = {
-            "base_close": args.base30,
-            "index_change_pct": args.idx30,
-            "current_deviation_pct": cur_dev_30d,
-            "if_limit_up_deviation_pct": lu_dev_30d,
-            "trigger_price": trigger_30d,
-            "frontrun_warning_price": round_price(trigger_30d * 0.98),
-            "limit_up_triggers_severe": lu_dev_30d >= 200.0,
-        }
+        trig30 = round_price(args.base30 * (3.00 + args.idx30 / 100.0))
+        lu_dev30 = round(((lu / args.base30 - 1.0) * 100.0) - args.idx30, 2)
+        out["window_30d_200pct"] = {"trigger_price": trig30, "limit_up_triggers_severe": lu_dev30 >= 200.0}
     return out
 
 
 def calc_levels(args: argparse.Namespace) -> dict:
     c = args.close
-    out = {
-        "current_close": c,
-        "next_limit_up_10pct": round_price(c * 1.10),
-        "next_limit_down_neg10pct": round_price(c * 0.90),
-        "auction_circuit_breaker_neg5pct": round_price(c * 0.95),
-        "mild_dip_neg3pct": round_price(c * 0.97),
-        "intraday_plus5pct": round_price(c * 1.05),
-        "intraday_plus7pct": round_price(c * 1.07),
-    }
+    out = {"current_close": c, "next_limit_up_10pct": round_price(c * 1.10), "next_limit_down_neg10pct": round_price(c * 0.90), "auction_circuit_breaker_neg5pct": round_price(c * 0.95), "mild_dip_neg3pct": round_price(c * 0.97), "intraday_plus5pct": round_price(c * 1.05), "intraday_plus7pct": round_price(c * 1.07)}
     if args.closes5:
         vals = [float(x.strip()) for x in args.closes5.split(",") if x.strip()]
         if len(vals) >= 5:
-            last5 = vals[-5:]
-            out["ma5"] = {"today": round_price(sum(last5) / 5.0), "next_day_if_flat": round_price((sum(last5[1:]) + c) / 5.0)}
+            out["ma5"] = {"today": round_price(sum(vals[-5:]) / 5.0), "next_day_if_flat": round_price((sum(vals[-4:]) + c) / 5.0)}
         if len(vals) >= 10:
-            last10 = vals[-10:]
-            out["ma10"] = {"today": round_price(sum(last10) / 10.0), "next_day_if_flat": round_price((sum(last10[1:]) + c) / 10.0)}
+            out["ma10"] = {"today": round_price(sum(vals[-10:]) / 10.0), "next_day_if_flat": round_price((sum(vals[-9:]) + c) / 10.0)}
     if args.cost is not None:
-        out["position"] = {
-            "cost_basis": args.cost,
-            "current_pnl_pct": round((c / args.cost - 1.0) * 100.0, 2),
-            "drop_to_breakeven_pct": round((args.cost / c - 1.0) * 100.0, 2),
-            "remaining_cost_if_sell_half_at_plus5pct": round_price(2 * args.cost - out["intraday_plus5pct"]),
-            "remaining_cost_if_sell_half_at_limit_up": round_price(2 * args.cost - out["next_limit_up_10pct"]),
-        }
+        out["position"] = {"cost_basis": args.cost, "current_pnl_pct": round((c / args.cost - 1.0) * 100.0, 2), "remaining_cost_if_sell_half_at_plus5pct": round_price(2 * args.cost - out["intraday_plus5pct"])}
     return out
 
 
 def calc_auction(args: argparse.Namespace) -> dict:
     open_pct = round((args.open_price / args.prev_close - 1.0) * 100.0, 2)
     vol_ratio_pct = round((args.auction_amt / args.prev_amt) * 100.0, 2) if args.prev_amt > 0 else 0.0
-    if open_pct <= -5.0:
-        verdict = "触发 -5% 竞价熔断, 直接拉黑当日, 严禁抄底或翘板"
-    elif open_pct >= 2.0 and vol_ratio_pct >= 3.0:
-        verdict = "标准竞价爆量弱转强(达标), 关注 09:30-09:45 承接与半路/回封"
+    is_weak_prev = args.prev_status in ("break", "bomb", "dip", "limit_down")
+    if args.switch_nuke:
+        grade, verdict, action = "D-总开关熔断", "表B总开关触发核按钮警报, 今日强制降仓或空仓休息", "空仓观望, 严禁买入或翘板"
+    elif open_pct <= -5.0:
+        grade, verdict, action = "D-个股熔断", "触发 -5% 竞价熔断, 直接淘汰拉黑当日", "直接拉黑, 持仓者开盘按纪律止损"
+    elif args.late_drop_0920:
+        grade, verdict, action = "C-假单陷阱", "09:20-09:25 尾盘跳水撤单(假弱转强陷阱)", "放弃半路, 仅作盘中观察"
+    elif not is_weak_prev and open_pct >= 2.0:
+        grade, verdict, action = ("B-加速一致", "强转强一致加速(非弱转强)", "不轻易高空追一致, 防冲高兑现") if vol_ratio_pct >= 3.0 else ("B-分歧观察", "昨日强封今日高开(非弱转强)", "等 09:30 后充分换手再定")
+    elif args.prev_status == "limit_down" and open_pct >= 0.0 and vol_ratio_pct >= 3.0:
+        grade, verdict, action = "S-反核弱转强", "跌停反核超预期弱转强(极强信号)", "09:30-09:45 确认不破开盘价/分时均价线可轻仓试错, 跌破 -3% 止损"
+    elif is_weak_prev and 2.0 <= open_pct <= 6.5 and vol_ratio_pct >= 3.0:
+        if vol_ratio_pct >= 5.0 and args.sector_strong:
+            grade, verdict, action = "S-标准强弱转强", "极强爆量弱转强(量比>=5%且板块呼应)", "09:30-09:45 站稳均价线半路狙击, 破日内均线或 -3% 硬止损"
+        else:
+            grade, verdict, action = "A-标准弱转强", "标准竞价爆量弱转强(量比>=3%)", "09:30-09:45 观察承接确认后介入, 严禁脉冲 +7% 不封板追高"
+    elif is_weak_prev and open_pct > 6.5 and vol_ratio_pct >= 3.0:
+        grade, verdict, action = "B-偏高慎追", "高开幅度偏大(>6.5%一步到位风险)", "不追高半山腰, 等换手回踩分时均价线再看"
     elif open_pct >= 2.0 and vol_ratio_pct < 3.0:
-        verdict = "缩量虚高开(防量化次日高开秒砸), 绝不盲目追高, 等换手确认"
-    elif -5.0 < open_pct < 2.0:
-        verdict = "正常分歧开盘, 纳入 09:45-10:30 回踩5日/10日均线缩量企稳观察"
+        grade, verdict, action = "C-缩量诱多", "缩量虚高开(量比<3%, 防量化次日高开秒砸)", "放弃追高, 等放量换手确认或回踩 5 日线"
     else:
-        verdict = "中性观察"
-    return {"open_change_pct": open_pct, "auction_to_prev_turnover_pct": vol_ratio_pct, "verdict": verdict}
+        grade, verdict, action = "B-正常分歧", "正常分歧开盘(-5% < 幅度 < +2%)", "等待 09:45-10:30 缩量回踩 5日/10日均线承接信号"
+    return {"prev_status": args.prev_status, "open_change_pct": open_pct, "auction_to_prev_turnover_pct": vol_ratio_pct, "seal_amt_yi": args.seal_amt, "grade": grade, "verdict": verdict, "action": action}
 
 
 def calc_seal(args: argparse.Namespace) -> dict:
     ratio = round(args.seal_amt / args.turnover_amt, 2) if args.turnover_amt > 0 else 0.0
-    grade = "极强封单(高溢价预期 +4%~+8%+)" if ratio >= 3.0 else ("健康强封(次日高开溢价概率大 +2%~+5%)" if ratio >= 1.0 else ("中性偏弱封单(次日看竞价强弱决定去留)" if ratio >= 0.5 else "极弱封单/偷袭板警报(次日防平开低走或量化砸盘)"))
+    grade = "极强封单" if ratio >= 3.0 else ("健康强封" if ratio >= 1.0 else ("中性偏弱封单" if ratio >= 0.5 else "极弱封单/偷袭板警报"))
     return {"seal_to_turnover_ratio": ratio, "grade": grade}
 
 
@@ -300,14 +180,16 @@ def main() -> int:
     p_au = sub.add_parser("auction")
     for a in ["--prev-close", "--open-price", "--prev-amt", "--auction-amt"]:
         p_au.add_argument(a, type=float, required=True)
+    p_au.add_argument("--prev-status", choices=["break", "bomb", "dip", "limit_down", "limit_up"], default="break")
+    p_au.add_argument("--seal-amt", type=float, default=0.0)
+    p_au.add_argument("--sector-strong", action="store_true")
+    p_au.add_argument("--switch-nuke", action="store_true")
+    p_au.add_argument("--late-drop-0920", action="store_true")
     p_sl = sub.add_parser("seal")
     p_sl.add_argument("--seal-amt", type=float, required=True)
     p_sl.add_argument("--turnover-amt", type=float, required=True)
     args = parser.parse_args()
-    handlers = {
-        "sentiment": calc_sentiment, "leader_score": calc_leader_score, "five_dim_score": calc_five_dim_score,
-        "position_plan": calc_position_plan, "yidong": calc_yidong, "levels": calc_levels, "auction": calc_auction, "seal": calc_seal,
-    }
+    handlers = {"sentiment": calc_sentiment, "leader_score": calc_leader_score, "five_dim_score": calc_five_dim_score, "position_plan": calc_position_plan, "yidong": calc_yidong, "levels": calc_levels, "auction": calc_auction, "seal": calc_seal}
     print(json.dumps(handlers[args.cmd](args), ensure_ascii=False, indent=2))
     return 0
 
