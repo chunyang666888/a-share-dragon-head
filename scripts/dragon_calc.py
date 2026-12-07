@@ -93,6 +93,20 @@ def calc_yidong(args: argparse.Namespace) -> dict:
         trig30 = round_price(args.base30 * (3.00 + args.idx30 / 100.0))
         lu_dev30 = round(((lu / args.base30 - 1.0) * 100.0) - args.idx30, 2)
         out["window_30d_200pct"] = {"trigger_price": trig30, "limit_up_triggers_severe": lu_dev30 >= 200.0}
+    veto_reasons = []
+    if args.base10 is not None and out["window_10d_100pct"]["current_deviation_pct"] >= 75.0:
+        veto_reasons.append(f"10日涨幅/偏离({out['window_10d_100pct']['current_deviation_pct']}%)>=75%红线")
+    if args.base30 is not None and out["window_30d_200pct"]["current_deviation_pct"] >= 150.0:
+        veto_reasons.append(f"30日涨幅/偏离({out['window_30d_200pct']['current_deviation_pct']}%)>=150%红线")
+    if getattr(args, "base60", None) is not None:
+        g60 = round((args.close / args.base60 - 1.0) * 100.0, 2)
+        out["window_60d_multibagger"] = {"base_close": args.base60, "current_gain_pct": g60, "overheated_200pct": g60 >= 200.0}
+        if g60 >= 200.0:
+            veto_reasons.append(f"60日累计涨幅({g60}%)>=200%多倍末期红线")
+    out["entry_safety_gate"] = {
+        "safe_to_enter": len(veto_reasons) == 0,
+        "veto_reasons": veto_reasons,
+    }
     return out
 
 
@@ -120,22 +134,24 @@ def calc_auction(args: argparse.Namespace) -> dict:
         grade, verdict, action = "D-个股熔断", "触发 -5% 竞价熔断, 直接淘汰拉黑当日", "直接拉黑, 持仓者开盘按纪律止损"
     elif args.late_drop_0920:
         grade, verdict, action = "C-假单陷阱", "09:20-09:25 尾盘跳水撤单(假弱转强陷阱)", "放弃半路, 仅作盘中观察"
-    elif not is_weak_prev and open_pct >= 2.0:
+    elif getattr(args, "tier", 1) != 1 and open_pct >= 1.5:
+        grade, verdict, action = "C-非主线禁追高开", "二级支线严禁高开弱转强追买(防-8%大面)", "放弃追高开, 仅当回踩-2.5%~-3%企稳再观察"
+    elif not is_weak_prev and open_pct >= 1.5:
         grade, verdict, action = ("B-加速一致", "强转强一致加速(非弱转强)", "不轻易高空追一致, 防冲高兑现") if vol_ratio_pct >= 3.0 else ("B-分歧观察", "昨日强封今日高开(非弱转强)", "等 09:30 后充分换手再定")
     elif args.prev_status == "limit_down" and open_pct >= 0.0 and vol_ratio_pct >= 3.0:
         grade, verdict, action = "S-反核弱转强", "跌停反核超预期弱转强(极强信号)", "09:30-09:45 确认不破开盘价/分时均价线可轻仓试错, 跌破 -3% 止损"
-    elif is_weak_prev and 2.0 <= open_pct <= 6.5 and vol_ratio_pct >= 3.0:
+    elif is_weak_prev and 1.5 <= open_pct <= 4.0 and vol_ratio_pct >= 3.0:
         if vol_ratio_pct >= 5.0 and args.sector_strong:
             grade, verdict, action = "S-标准强弱转强", "极强爆量弱转强(量比>=5%且板块呼应)", "09:30-09:45 站稳均价线半路狙击, 破日内均线或 -3% 硬止损"
         else:
-            grade, verdict, action = "A-标准弱转强", "标准竞价爆量弱转强(量比>=3%)", "09:30-09:45 观察承接确认后介入, 严禁脉冲 +7% 不封板追高"
-    elif is_weak_prev and open_pct > 6.5 and vol_ratio_pct >= 3.0:
-        grade, verdict, action = "B-偏高慎追", "高开幅度偏大(>6.5%一步到位风险)", "不追高半山腰, 等换手回踩分时均价线再看"
-    elif open_pct >= 2.0 and vol_ratio_pct < 3.0:
+            grade, verdict, action = "A-标准弱转强", "标准竞价爆量弱转强(量比>=3%)", "09:30-09:45 观察承接确认后介入, 优先分歧低吸, 严禁脉冲 +7% 不封板追高"
+    elif is_weak_prev and open_pct > 4.0 and vol_ratio_pct >= 3.0:
+        grade, verdict, action = "B-偏高慎追", "高开幅度偏大(>4.0%一步到位风险)", "不追高半山腰, 等换手回踩分时均价线再看"
+    elif open_pct >= 1.5 and vol_ratio_pct < 3.0:
         grade, verdict, action = "C-缩量诱多", "缩量虚高开(量比<3%, 防量化次日高开秒砸)", "放弃追高, 等放量换手确认或回踩 5 日线"
     else:
-        grade, verdict, action = "B-正常分歧", "正常分歧开盘(-5% < 幅度 < +2%)", "等待 09:45-10:30 缩量回踩 5日/10日均线承接信号"
-    return {"prev_status": args.prev_status, "open_change_pct": open_pct, "auction_to_prev_turnover_pct": vol_ratio_pct, "seal_amt_yi": args.seal_amt, "grade": grade, "verdict": verdict, "action": action}
+        grade, verdict, action = "B-正常分歧(优先低吸)", "正常分歧开盘(-5% < 幅度 < +1.5%)", "首选等待 09:45-10:30 缩量回踩 -2.5%~-3.0% 或 5 日均线承接低吸"
+    return {"prev_status": args.prev_status, "tier": getattr(args, "tier", 1), "open_change_pct": open_pct, "auction_to_prev_turnover_pct": vol_ratio_pct, "seal_amt_yi": args.seal_amt, "circuit_breaker_neg5pct": round_price(args.prev_close * 0.95), "preferred_dip_buy_zone": [round_price(args.prev_close * 0.97), round_price(args.prev_close * 0.975)], "grade": grade, "verdict": verdict, "action": action}
 
 
 def calc_seal(args: argparse.Namespace) -> dict:
@@ -173,6 +189,7 @@ def main() -> int:
     p_yd.add_argument("--closes10", type=str, default=None)
     p_yd.add_argument("--base30", type=float, default=None)
     p_yd.add_argument("--idx30", type=float, default=0.0)
+    p_yd.add_argument("--base60", type=float, default=None)
     p_lv = sub.add_parser("levels")
     p_lv.add_argument("--close", type=float, required=True)
     p_lv.add_argument("--cost", type=float, default=None)
@@ -185,6 +202,7 @@ def main() -> int:
     p_au.add_argument("--sector-strong", action="store_true")
     p_au.add_argument("--switch-nuke", action="store_true")
     p_au.add_argument("--late-drop-0920", action="store_true")
+    p_au.add_argument("--tier", type=int, choices=[1, 2], default=1)
     p_sl = sub.add_parser("seal")
     p_sl.add_argument("--seal-amt", type=float, required=True)
     p_sl.add_argument("--turnover-amt", type=float, required=True)
